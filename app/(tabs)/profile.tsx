@@ -5,6 +5,7 @@ import { authApi } from '../../src/api/authApi';
 import { CustomButton } from '../../src/components/CustomButton';
 import { COLORS } from '../../src/constants/AppConfigs';
 import { useAuth } from '../../src/context/AuthContext';
+import { showConfirm } from "../../src/utils/alert";
 
 export default function ProfileScreen() {
     const { logout } = useAuth();
@@ -28,10 +29,11 @@ export default function ProfileScreen() {
     };
 
     const handleLogout = () => {
-        Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất?', [
-            { text: 'Hủy', style: 'cancel' },
-            { text: 'Đồng ý', onPress: logout, style: 'destructive' }
-        ]);
+        showConfirm({
+            title: "Đăng xuất",
+            message: "Bạn có chắc chắn muốn đăng xuất?",
+            onConfirm: logout
+        });
     };
 
     if (loading) {

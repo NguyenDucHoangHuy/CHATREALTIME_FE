@@ -28,5 +28,5 @@ export const SIZES = {
 
 // Dùng 10.0.2.2 nếu chạy máy ảo Android
 // Dùng IP LAN (vd 192.168.1.x) nếu chạy máy thật   
-export const API_BASE_URL = 'http://172.16.0.45:8080/api'; 
-export const SOCKET_URL = 'ws://172.16.0.45:9090';
+export const API_BASE_URL = 'http://192.168.1.232:8080/api'; 
+export const SOCKET_URL = 'ws://192.168.1.232:9090';

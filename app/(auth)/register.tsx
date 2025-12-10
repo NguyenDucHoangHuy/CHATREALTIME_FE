@@ -1,12 +1,14 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { authApi } from '../../src/api/authApi';
 import { CustomButton } from '../../src/components/CustomButton';
 import { CustomInput } from '../../src/components/CustomInput';
 import { COLORS } from '../../src/constants/AppConfigs';
 import { useAuth } from '../../src/context/AuthContext';
+import { showAlert } from "../../src/utils/alert";
+
 
 export default function RegisterScreen() {
     const router = useRouter();
@@ -31,10 +33,10 @@ export default function RegisterScreen() {
 
     const handleRegister = async () => {
         if (!form.username || !form.email || !form.password || !form.phoneNumber) {
-            return Alert.alert("Thiếu thông tin", "Vui lòng điền đầy đủ tất cả các trường.");
+            return showAlert("Thiếu thông tin", "Vui lòng điền đầy đủ tất cả các trường.");
         }
         if (form.password !== form.confirmPassword) {
-            return Alert.alert("Lỗi", "Mật khẩu xác nhận không khớp.");
+            return showAlert("Lỗi", "Mật khẩu xác nhận không khớp.");
         }
 
         setLoading(true);
@@ -54,7 +56,7 @@ export default function RegisterScreen() {
 
         } catch (error: any) {
             const msg = error.response?.data?.message || "Đăng ký thất bại";
-            Alert.alert("Lỗi", msg);
+            showAlert("Lỗi", msg);
         } finally {
             setLoading(false);
         }

@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-    ActivityIndicator, Alert, FlatList, Image,
-    Keyboard, Platform,
+    ActivityIndicator,
+    FlatList, Image,
+    Keyboard,
     StyleSheet, Text, TextInput, TouchableOpacity, View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,17 +12,11 @@ import { conversationApi } from '../../src/api/conversationApi';
 import { friendApi } from '../../src/api/friendApi';
 import { searchApi } from '../../src/api/searchApi';
 import { COLORS } from '../../src/constants/AppConfigs';
+import { showAlert } from "../../src/utils/alert";
+
 
 type TabType = 'FRIENDS' | 'INCOMING' | 'OUTGOING';
 
-// 1. Hàm hiển thị thông báo đa nền tảng
-export const showAlert = (title: string, message: string) => {
-    if (Platform.OS === 'web') {
-        window.alert(`${title}\n\n${message}`);
-    } else {
-        Alert.alert(title, message);
-    }
-};
 
 export default function FriendsScreen() {
     const router = useRouter();
@@ -122,7 +117,8 @@ export default function FriendsScreen() {
                     // Truyền trạng thái online để bên kia hiển thị ngay
                     onlineStatus: conversation.onlineStatus || 'offline',
                     // Chuyển Date sang string để truyền an toàn
-                    lastSeen: conversation.lastSeen ? conversation.lastSeen.toString() : ''
+                    lastSeen: conversation.lastSeen ? conversation.lastSeen.toString() : '',
+                    type: conversation.type
                 }
             });
         } catch (e) { showAlert("Lỗi", "Không thể nhắn tin"); }

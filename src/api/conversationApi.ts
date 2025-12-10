@@ -15,5 +15,13 @@ export const conversationApi = {
     openOneToOne: async (targetUserId: number) => {
         const res = await apiClient.post('/conversations/open', { userId: targetUserId });
         return res.data.result; // Trả về ConversationDTO
+    },
+    // Tạo nhóm chat
+    createGroup: async (groupName: string, memberIds: number[]) => {
+        const res = await apiClient.post('/conversations/group', {
+            groupName,
+            memberIds
+        });
+        return res.data.result; // Trả về ConversationDTO
     }
 };

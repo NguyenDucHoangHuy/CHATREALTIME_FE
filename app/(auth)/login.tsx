@@ -1,10 +1,11 @@
 import { Link, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { CustomButton } from '../../src/components/CustomButton';
 import { CustomInput } from '../../src/components/CustomInput';
 import { COLORS } from '../../src/constants/AppConfigs';
 import { useAuth } from '../../src/context/AuthContext';
+import { showAlert } from "../../src/utils/alert";
 
 export default function LoginScreen() {
     const [loginIdentifier, setLoginIdentifier] = useState('');
@@ -16,7 +17,7 @@ export default function LoginScreen() {
 
     const handleLogin = async () => {
         if (!loginIdentifier || !password) {
-            Alert.alert('Lỗi', 'Vui lòng nhập đầy đủ thông tin');
+            showAlert('Lỗi', 'Vui lòng nhập đầy đủ thông tin');
             return;
         }
 
@@ -29,7 +30,7 @@ export default function LoginScreen() {
             // Nhưng ta có thể replace thủ công để chắc chắn
             // router.replace('/(tabs)'); 
         } else {
-            Alert.alert('Đăng nhập thất bại', 'Sai tài khoản hoặc mật khẩu');
+            showAlert('Đăng nhập thất bại', 'Sai tài khoản hoặc mật khẩu');
         }
     };
 

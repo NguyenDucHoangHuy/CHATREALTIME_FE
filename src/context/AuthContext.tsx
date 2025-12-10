@@ -140,7 +140,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         };
 
         // Đăng ký lắng nghe
-        AuthEvents.on('TOKEN_REFRESHED', handleTokenRefreshed);
+        AuthEvents.on('TOKEN_REFRESHED', handleTokenRefreshed); 
         AuthEvents.on('LOGOUT', handleLogout);
 
         // Cleanup khi unmount

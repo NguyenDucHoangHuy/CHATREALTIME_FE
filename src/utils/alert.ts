@@ -14,3 +14,39 @@ export const showAlert = (title: string, message: string) => {
         Alert.alert(title, message);
     }
 };
+
+interface ConfirmOptions {
+    title: string;
+    message: string;
+    onConfirm: () => void;
+    onCancel?: () => void;
+}
+
+export const showConfirm = ({
+    title,
+    message,
+    onConfirm,
+    onCancel
+}: ConfirmOptions) => {
+    if (Platform.OS === "web") {
+        // Web confirm (OK / Cancel)
+        const ok = window.confirm(`${title}\n\n${message}`);
+        if (ok) onConfirm();
+        else onCancel && onCancel();
+    } else {
+        // Native Alert (Android / iOS)
+        Alert.alert(
+            title,
+            message,
+            [
+                { text: "Hủy", style: "cancel", onPress: onCancel },
+                { text: "Đồng ý", style: "destructive", onPress: onConfirm }
+            ],
+            { cancelable: true }
+        );
+    }
+};
+
+
+
+

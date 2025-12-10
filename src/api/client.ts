@@ -57,6 +57,9 @@ api.interceptors.response.use(
     async (error: AxiosError) => {
         const originalRequest: any = error.config;
 
+        // 👇 THÊM LOG NÀY
+        console.log(`🔴 API Error: ${error.response?.status} - ${originalRequest.url}`);
+
         // Nếu lỗi không phải 401 HOẶC request này đã retry rồi (tránh lặp vô hạn)
         if (error.response?.status !== 401 || originalRequest._retry) {
             return Promise.reject(error);
@@ -64,6 +67,11 @@ api.interceptors.response.use(
 
         // Đánh dấu request này đang được retry
         originalRequest._retry = true;
+
+        if (isRefreshing) {
+            console.log("⏳ Adding to queue..."); // Log check queue
+            // ...
+        }
 
         // ================================
         // CHẶN CÁC REQUEST KHÁC ĐỢI REFRESH
@@ -81,6 +89,8 @@ api.interceptors.response.use(
         }
 
         isRefreshing = true;
+
+        console.log("🔄 Starting Refresh Token process...");
 
         try {
             // Lấy refreshToken đang lưu
