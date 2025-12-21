@@ -40,5 +40,10 @@ export const friendApi = {
     getOutgoingRequests: async () => {
         const res = await apiClient.get('/friendships/requests/outgoing');
         return res.data.result;
+    },
+    // 9. Gợi ý kết bạn (Bạn chung)
+    getSuggestions: async () => {
+        const res = await apiClient.get('/friendships/suggestions');
+        return res.data.result;
     }
 };

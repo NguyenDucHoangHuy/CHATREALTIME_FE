@@ -14,7 +14,8 @@ export default function ChatScreenMobile() {
         displayAvatarUrl: params.displayAvatarUrl,
         onlineStatus: params.onlineStatus,
         lastSeen: params.lastSeen,
-        type: params.type
+        type: params.type,
+        otherUserId: params.otherUserId ? Number(params.otherUserId) : null
     };
 
     return (

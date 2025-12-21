@@ -95,6 +95,8 @@ export const ConversationList = ({ onSelectConversation, selectedId }: Props) =>
             const isImage =item.lastMessageType === 'image';
             const isFile = item.lastMessageType === 'file';
             const isAudio = item.lastMessageType === 'audio';
+            const isVideoCall = item.lastMessageType === 'video_call';
+            const isVoiceCall = item.lastMessageType === 'voice_call';
 
             let senderPrefix = '';
 
@@ -104,13 +106,17 @@ export const ConversationList = ({ onSelectConversation, selectedId }: Props) =>
                 // Nếu là Group và không phải mình -> Hiện tên người gửi
                 senderPrefix = `${item.lastMessageSenderName}: `;
             }
+            if(isVideoCall || isVoiceCall) {
+                senderPrefix = '';
+            }
 
             // Xác định nội dung
             let messageText = item.lastMessageContent;
             if (isImage) messageText = 'đã gửi 1 ảnh';
             else if (isFile) messageText = 'đã gửi 1 file';
             else if (isAudio) messageText = 'đã gửi 1 tin nhắn thoại';
-
+            else if (isVideoCall) messageText = 'Có cuộc gọi video';
+            else if (isVoiceCall) messageText = 'Có cuộc gọi thoại';
             // Ghép lại
             contentToShow = `${senderPrefix}${messageText}`;
         }

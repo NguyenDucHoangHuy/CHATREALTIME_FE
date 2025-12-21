@@ -54,7 +54,8 @@ export default function InboxScreen() {
                     onlineStatus: conversation.onlineStatus || 'offline',
                     // Chuyển Date sang string để truyền an toàn
                     lastSeen: conversation.lastSeen ? conversation.lastSeen.toString() : '',
-                    type: conversation.type
+                    type: conversation.type,
+                    otherUserId: conversation.otherUserId
                 }
             });
         }

@@ -31,6 +31,7 @@ export default function FriendsScreen() {
     const [incomingRequests, setIncomingRequests] = useState([]);
     const [outgoingRequests, setOutgoingRequests] = useState([]);
     const [searchResults, setSearchResults] = useState([]);
+    const [suggestions, setSuggestions] = useState([]);
 
     // 2. Map trạng thái quan hệ để tra cứu nhanh khi tìm kiếm
     // Key: userId -> Value: 'FRIEND' | 'INCOMING' | 'OUTGOING'
@@ -47,15 +48,17 @@ export default function FriendsScreen() {
         setLoading(true);
         try {
             // Gọi song song để lấy toàn bộ dữ liệu quan hệ
-            const [friendsData, incomingData, outgoingData] = await Promise.all([
+            const [friendsData, incomingData, outgoingData,suggestionsData] = await Promise.all([
                 friendApi.getList(),
                 friendApi.getIncomingRequests(),
-                friendApi.getOutgoingRequests()
+                friendApi.getOutgoingRequests(),
+                friendApi.getSuggestions()
             ]);
 
             setFriends(friendsData);
             setIncomingRequests(incomingData);
             setOutgoingRequests(outgoingData);
+            setSuggestions(suggestionsData);
 
             // Xây dựng Map trạng thái
             const newMap: Record<number, string> = {};
@@ -276,6 +279,52 @@ export default function FriendsScreen() {
         );
     };
 
+
+    // 3. Render Item cho danh sách Gợi ý (Ngang)
+    const renderSuggestionItem = ({ item }: { item: any }) => {
+        // Kiểm tra xem đã gửi lời mời chưa (để disable nút)
+        const isSent = statusMap[item.userId] === 'OUTGOING';
+
+        return (
+            <View style={styles.suggestionCard}>
+                <Image source={{ uri: item.avatarUrl || 'https://i.pravatar.cc/150' }} style={styles.suggestionAvatar} />
+                <Text style={styles.suggestionName} numberOfLines={1}>{item.username}</Text>
+                <Text style={styles.mutualCount}>{item.mutualFriendsCount} bạn chung</Text>
+                
+                <TouchableOpacity 
+                    style={[styles.btnAddFriend, isSent && styles.btnAddFriendDisabled]}
+                    onPress={() => !isSent && handleSendRequest(item.userId)}
+                    disabled={isSent}
+                >
+                    <Text style={[styles.btnAddFriendText, isSent && {color: '#666'}]}>
+                        {isSent ? 'Đã gửi' : 'Thêm bạn'}
+                    </Text>
+                </TouchableOpacity>
+            </View>
+        );
+    };
+
+    // Component Header của FlatList chính (Chứa phần Gợi ý)
+    const ListFooter = () => {
+        // Chỉ hiện gợi ý khi ở tab FRIENDS và không tìm kiếm
+        if (isSearching || activeTab !== 'FRIENDS' || suggestions.length === 0) return null;
+
+        return (
+            <View style={styles.suggestionSection}>
+                <View style={styles.divider} />
+                <Text style={styles.sectionTitle}>Những người bạn có thể biết</Text>
+                <FlatList
+                    data={suggestions}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    renderItem={renderSuggestionItem}
+                    keyExtractor={(item) => item.userId.toString()}
+                    contentContainerStyle={{ paddingHorizontal: 10 }}
+                />
+            </View>
+        );
+    };
+
     // Chọn data list
     const getData = () => {
         if (isSearching) return searchResults;
@@ -347,6 +396,7 @@ export default function FriendsScreen() {
                         data={getData()}
                         keyExtractor={(item: any, index) => (item.userId || item.requesterInfo?.userId || index).toString()}
                         renderItem={renderItem}
+                        ListFooterComponent={ListFooter} // 4. Gắn Header chứa Gợi ý vào đây
                         ListEmptyComponent={<Text style={styles.emptyText}>
                             {isSearching ? "Không tìm thấy kết quả" : "Danh sách trống"}
                         </Text>}
@@ -399,5 +449,66 @@ const styles = StyleSheet.create({
     btnAccept: { backgroundColor: COLORS.primary },
     btnDecline: { backgroundColor: '#e4e6eb' },
 
-    emptyText: { textAlign: 'center', marginTop: 50, color: COLORS.gray }
+    emptyText: { textAlign: 'center', marginTop: 50, color: COLORS.gray },
+    // --- STYLES MỚI CHO PHẦN GỢI Ý ---
+    suggestionSection: {
+        marginBottom: 10,
+    },
+    sectionTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        marginLeft: 15,
+        marginBottom: 10,
+        marginTop: 5
+    },
+    suggestionCard: {
+        width: 140, // Chiều rộng thẻ
+        height: 200,
+        backgroundColor: '#fff',
+        borderWidth: 1,
+        borderColor: '#eee',
+        borderRadius: 10,
+        marginRight: 10,
+        alignItems: 'center',
+        padding: 10,
+        justifyContent: 'space-between', // Căn đều dọc
+    },
+    suggestionAvatar: {
+        width: 80,
+        height: 80,
+        borderRadius: 40,
+        marginBottom: 5,
+    },
+    suggestionName: {
+        fontSize: 15,
+        fontWeight: '600',
+        textAlign: 'center',
+        marginBottom: 2
+    },
+    mutualCount: {
+        fontSize: 12,
+        color: COLORS.gray,
+        marginBottom: 8
+    },
+    btnAddFriend: {
+        backgroundColor: '#e7f3ff',
+        paddingVertical: 6,
+        paddingHorizontal: 15,
+        borderRadius: 6,
+        width: '100%',
+        alignItems: 'center'
+    },
+    btnAddFriendDisabled: {
+        backgroundColor: '#f0f2f5',
+    },
+    btnAddFriendText: {
+        color: COLORS.primary,
+        fontWeight: 'bold',
+        fontSize: 13
+    },
+    divider: {
+        height: 8,
+        backgroundColor: '#f0f2f5',
+        marginTop: 15
+    }
 });

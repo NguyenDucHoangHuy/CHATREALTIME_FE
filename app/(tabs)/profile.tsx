@@ -1,17 +1,30 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { authApi } from '../../src/api/authApi';
 import { CustomButton } from '../../src/components/CustomButton';
+import { EditProfileModal } from '../../src/components/profile/EditProfileModal';
 import { COLORS } from '../../src/constants/AppConfigs';
 import { useAuth } from '../../src/context/AuthContext';
-import { showConfirm } from "../../src/utils/alert";
+import { showAlert, showConfirm } from "../../src/utils/alert";
 
 export default function ProfileScreen() {
     const { logout } = useAuth();
     const [profile, setProfile] = useState<any>(null);
     const [loading, setLoading] = useState(true);
 
+    const [isEditModalVisible, setEditModalVisible] = useState(false);
+
+    // State quản lý Xem thêm thông tin (Mũi tên sổ xuống)
+    const [isExpanded, setIsExpanded] = useState(false);
+
+
+    // Callback khi update thành công
+    const handleUpdateSuccess = () => {
+        fetchProfile(); // Load lại data mới
+    };
+    
     useEffect(() => {
         fetchProfile();
     }, []);
@@ -22,7 +35,7 @@ export default function ProfileScreen() {
             const data = await authApi.getMe();
             setProfile(data);
         } catch (error) {
-            Alert.alert('Lỗi', 'Không thể tải thông tin cá nhân');
+            showAlert('Lỗi', 'Không thể tải thông tin cá nhân');
         } finally {
             setLoading(false);
         }
@@ -34,6 +47,19 @@ export default function ProfileScreen() {
             message: "Bạn có chắc chắn muốn đăng xuất?",
             onConfirm: logout
         });
+    };
+
+    // --- Helper Format ---
+    const formatDate = (dateString: string) => {
+        if (!dateString) return 'Chưa cập nhật';
+        const date = new Date(dateString);
+        return `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
+    };
+
+    const formatGender = (gender: string) => {
+        if (gender === 'male') return 'Nam';
+        if (gender === 'female') return 'Nữ';
+        return 'Khác';
     };
 
     if (loading) {
@@ -65,18 +91,60 @@ export default function ProfileScreen() {
                             {profile?.onlineStatus === 'online' ? 'Đang hoạt động' : 'Ngoại tuyến'}
                         </Text>
                     </View>
-                </View>
+                {/* --- EXPANDABLE DETAILS SECTION --- */}
+                    {isExpanded && (
+                        <View style={styles.detailsContainer}>
+                            <View style={styles.divider} />
+                            
+                            <DetailRow label="Số điện thoại" value={profile?.phoneNumber || 'Chưa cập nhật'} />
+                            <DetailRow label="Giới tính" value={formatGender(profile?.gender)} />
+                            <DetailRow label="Ngày sinh" value={formatDate(profile?.dateOfBirth)} />
+                        </View>
+                    )}
 
-                {/* Actions */}
+                    {/* --- TOGGLE BUTTON (Mũi tên) --- */}
+                    <TouchableOpacity 
+                        style={styles.expandBtn} 
+                        onPress={() => setIsExpanded(!isExpanded)}
+                    >
+                        <Ionicons 
+                            name={isExpanded ? "chevron-up" : "chevron-down"} 
+                            size={24} 
+                            color={COLORS.gray} 
+                        />
+                    </TouchableOpacity>
+                </View>
+               {/* Actions */}
                 <View style={styles.actionSection}>
-                    <CustomButton title="Chỉnh sửa thông tin" onPress={() => {}} type="SECONDARY" />
+                    {/* Bấm nút này mở Modal */}
+                    <CustomButton 
+                        title="Chỉnh sửa thông tin" 
+                        onPress={() => setEditModalVisible(true)} 
+                        type="SECONDARY" 
+                    />
                     <View style={{ height: 10 }} />
                     <CustomButton title="Đăng xuất" onPress={handleLogout} />
                 </View>
             </View>
+
+            {/* --- MODAL EDIT --- */}
+            <EditProfileModal 
+                visible={isEditModalVisible}
+                onClose={() => setEditModalVisible(false)}
+                userData={profile}
+                onUpdateSuccess={handleUpdateSuccess}
+            />
         </SafeAreaView>
     );
 }
+
+    // Component con để render từng dòng thông tin cho gọn
+    const DetailRow = ({ label, value }: { label: string, value: string }) => (
+        <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>{label}:</Text>
+            <Text style={styles.detailValue}>{value}</Text>
+        </View>
+    );
 
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#f5f5f5' },
@@ -108,4 +176,35 @@ const styles = StyleSheet.create({
     onlineDot: { width: 8, height: 8, borderRadius: 4, marginRight: 5 },
     statusText: { color: COLORS.online, fontWeight: '600', fontSize: 12 },
     actionSection: { marginTop: 10 },
+    expandBtn: {
+        marginTop: 5,
+        padding: 5,
+    },
+    detailsContainer: {
+        width: '100%',
+        marginTop: 10,
+    },
+    divider: {
+        height: 1,
+        backgroundColor: '#f0f0f0',
+        width: '100%',
+        marginBottom: 15,
+    },
+    detailRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginBottom: 10,
+        width: '100%',
+    },
+    detailLabel: {
+        color: COLORS.gray,
+        fontSize: 14,
+    },
+    detailValue: {
+        color: COLORS.text,
+        fontSize: 14,
+        fontWeight: '500',
+    },
+
+   
 });

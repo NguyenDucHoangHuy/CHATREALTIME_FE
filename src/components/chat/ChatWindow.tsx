@@ -20,6 +20,7 @@ import {
     takeAndSendPhoto
 } from '../../utils/ChatWindowUtils';
 
+import { router } from 'expo-router';
 import { MessageBubble } from './MessageBubble';
 
 
@@ -60,6 +61,52 @@ export const ChatWindow = ({ conversationId, chatInfo, onBack }: ChatWindowProps
     const timerRef = useRef<any>(null);
     const isRecordingUnloaded = useRef(false);
     
+
+
+    // Khi bấm nút gọi:
+    const handleStartVideoCall = () => {
+
+        // ✅ LẤY ID TỪ CHATINFO (Đã có sẵn từ Backend gửi qua)
+        const targetId = chatInfo?.otherUserId;
+
+        // Kiểm tra cho chắc (ví dụ chat nhóm thì có thể chưa hỗ trợ gọi)
+        if (!targetId) {
+            if (chatInfo?.type === 'group') {
+                alert("Tính năng gọi nhóm đang phát triển!");
+            } else {
+                alert("Không tìm thấy người dùng!");
+            }
+            return;
+        }
+
+        router.push({
+            pathname: "/chat/video-call",
+            params: {
+                conversationId: conversationId,
+                targetUserId: targetId, // <--- Thay bằng ID thật của đối phương
+                isCaller: 'true',
+                name: chatInfo?.displayName || 'Người dùng',
+                avatar: chatInfo?.displayAvatarUrl || "",
+                callType: 'VIDEO'
+            }
+        });
+    };
+    // 2. Gọi Thoại (Voice Call)
+    const handleStartVoiceCall = () => {
+        const targetId = chatInfo?.otherUserId; // ✅ Lấy ID thật
+        router.push({
+            pathname: "/chat/video-call", // Vẫn dùng màn hình cũ
+            params: {
+                conversationId: conversationId,
+                targetUserId: targetId, 
+                isCaller: 'true',
+                name: chatInfo?.displayName,
+                avatar: chatInfo?.displayAvatarUrl,
+                callType: 'VOICE' // 🔥 Báo là gọi Voice
+            }
+        });
+    };
+
     // --- Logic Chọn & Gửi Ảnh ---
     const handlePickImage = () => {
     pickAndSendImages(socketService, conversationId, user.userId, setMessages, setLoading);
@@ -205,6 +252,16 @@ export const ChatWindow = ({ conversationId, chatInfo, onBack }: ChatWindowProps
         setIsInputExpanded(true);
     };
 
+    // Hàm xử lý khi bấm Info
+    const handleOpenInfo = () => {
+        // Luôn chuyển sang trang conversation-info
+        // Truyền ID để trang kia tự load dữ liệu và check type
+        router.push({
+            pathname: "/chat/conversation-info",
+            params: { conversationId: conversationId }
+        });
+    };
+
     // --- 2. Load Tin Nhắn & Socket ---
     useEffect(() => {
         if (!conversationId) {
@@ -227,18 +284,24 @@ export const ChatWindow = ({ conversationId, chatInfo, onBack }: ChatWindowProps
                 const myUserId = Number(user.userId);
                 const isMyMessage = incomingSenderId === myUserId;
 
-                if (isMyMessage) return;
+                // Check xem có phải tin nhắn cuộc gọi không
+                const isCallMessage = data.data.messageType === 'video_call' || data.data.messageType === 'voice_call';
+
+                // 🔥 LOGIC CHẶN MỚI: 
+                // Chỉ chặn nếu là tin nhắn của mình VÀ KHÔNG PHẢI tin nhắn cuộc gọi
+                if (isMyMessage && !isCallMessage) return;
 
                 const newMsg = {
                     messageId: data.data.messageId || Date.now().toString(),
                     messageContent: data.data.content,
                     messageType: data.data.messageType,
                     senderId: incomingSenderId,
-                    isMe: false,
+                    isMe: isMyMessage,
                     createdAt: new Date().toISOString(),
-                    senderUserName: data.data.senderName, 
+                    senderUsername: data.data.senderUsername, 
                     senderAvatarUrl: data.data.senderAvatar
                 };
+
                 
                 setMessages(prev => [newMsg, ...prev]);
             }
@@ -330,6 +393,7 @@ export const ChatWindow = ({ conversationId, chatInfo, onBack }: ChatWindowProps
                  showName = true;
              }
         }
+ 
 
         // C. Logic Thời gian (Giữ nguyên)
         let showTime = false;
@@ -351,7 +415,7 @@ export const ChatWindow = ({ conversationId, chatInfo, onBack }: ChatWindowProps
                 showTime={showTime}
                 timestamp={currentMsg.createdAt}
                 conversationType={isGroup ? 'group' : 'one_to_one'}
-                senderName={currentMsg.senderUsername}
+                senderUsername={currentMsg.senderUsername}
                 senderAvatarUrl={isGroup ? currentMsg.senderAvatarUrl : chatInfo?.displayAvatarUrl}
             />
         );
@@ -401,7 +465,16 @@ export const ChatWindow = ({ conversationId, chatInfo, onBack }: ChatWindowProps
                 </View>
 
                 <TouchableOpacity style={{ padding: 5 }}>
-                    <Ionicons name="call-outline" size={24} color={COLORS.primary} />
+                    <Ionicons name="call-outline" size={24} color={COLORS.primary} onPress={handleStartVoiceCall} />
+                </TouchableOpacity>
+
+                 <TouchableOpacity style={{ padding: 5 }}>
+                    <Ionicons name="videocam-outline" size={24} color={COLORS.primary} onPress={handleStartVideoCall}/>
+                </TouchableOpacity>
+
+                {/* ✅ NÚT THÔNG TIN */}
+                <TouchableOpacity style={{ padding: 5 }} onPress={handleOpenInfo}>
+                    <Ionicons name="information-circle-outline" size={26} color={COLORS.primary} />
                 </TouchableOpacity>
             </View>
 

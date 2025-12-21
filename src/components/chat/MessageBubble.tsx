@@ -16,12 +16,24 @@ interface MessageBubbleProps {
     showTime: boolean;
     timestamp: string;
     senderAvatarUrl: string; // Avatar của NGƯỜI GỬI (chứ không phải otherAvatarUrl chung chung)
-    senderName: string;      // Tên người gửi
+    senderUsername: string;      // Tên người gửi
     conversationType: 'group' | 'one_to_one';
 }
 
+// Helper format thời gian gọi (giống bên VideoCallScreen)
+const formatDurationText = (secondsStr: string) => {
+    const totalSec = parseInt(secondsStr);
+    if (isNaN(totalSec) || totalSec === 0) return "Cuộc gọi nhỡ"; // Nếu 0s là gọi nhỡ
+    
+    const min = Math.floor(totalSec / 60);
+    const sec = totalSec % 60;
+    
+    if (min > 0) return `${min} phút ${sec} giây`;
+    return `${sec} giây`;
+};
+
 // --- Component Bong bóng Chat ---
-export const MessageBubble = ({ isMe, content, type, showAvatar, showName, showTime, timestamp, senderAvatarUrl, senderName, conversationType }: MessageBubbleProps) => {
+export const MessageBubble = ({ isMe, content, type, showAvatar, showName, showTime, timestamp, senderAvatarUrl, senderUsername, conversationType }: MessageBubbleProps) => {
 
     const [sound, setSound] = useState<Audio.Sound | null>(null);
     const [isPlaying, setIsPlaying] = useState(false);
@@ -167,6 +179,33 @@ export const MessageBubble = ({ isMe, content, type, showAvatar, showName, showT
                 </TouchableOpacity>
             );
         }
+
+        //  CUỘC GỌI 
+        if (type === 'video_call' || type === 'voice_call') {
+            const isVideo = type === 'video_call';
+            const durationText = formatDurationText(content);
+            const isMissed = content === "0" || content === "missed";
+
+            return (
+                <View style={[styles.callContainer, { flexDirection: 'row', alignItems: 'center' }]}>
+                    <View style={[styles.callIconBox, { backgroundColor: isMe ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.05)' }]}>
+                        <Ionicons 
+                            name={isVideo ? "videocam" : "call"} 
+                            size={24} 
+                            color={isMe ? '#fff' : (isMissed ? '#FF3B30' : '#333')} 
+                        />
+                    </View>
+                    <View style={{ marginLeft: 10 }}>
+                        <Text style={[styles.callTitle, isMe ? styles.textMe : styles.textOther]}>
+                            {isVideo ? "Cuộc gọi video" : "Cuộc gọi thoại"}
+                        </Text>
+                        <Text style={[styles.callDuration, isMe ? { color: '#eee' } : { color: '#666' }]}>
+                            {durationText}
+                        </Text>
+                    </View>
+                </View>
+            );
+        }
         // Mặc định là text
         return (
             <Text style={[styles.msgText, isMe ? styles.textMe : styles.textOther]}>
@@ -207,10 +246,10 @@ export const MessageBubble = ({ isMe, content, type, showAvatar, showName, showT
                     {/* 3. Tên người gửi (Chỉ hiện trong Group và khi showName = true) */}
                     {!isMe && conversationType === 'group' && showName && (
                         <Text style={styles.senderNameText} numberOfLines={1}>
-                            {senderName}
+                            {senderUsername}
                         </Text>
                     )}
-
+    
                     {/* 4. Bong bóng nội dung */}
                     <View style={[
                         styles.bubble, 
@@ -254,5 +293,22 @@ const styles = StyleSheet.create({
         color: COLORS.gray,
         marginBottom: 2,
         marginLeft: 2
+    },
+    // 🔥 Style mới cho Call Bubble
+    callContainer: {
+        minWidth: 180,
+        padding: 5
+    },
+    callIconBox: {
+        padding: 10,
+        borderRadius: 20,
+    },
+    callTitle: {
+        fontWeight: 'bold',
+        fontSize: 15,
+        marginBottom: 2
+    },
+    callDuration: {
+        fontSize: 13,
     }
 });
